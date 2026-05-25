@@ -22,3 +22,9 @@ timeoutMs = 20000
 [[ports]]
 localPort = 19522
 externalPort = 80
+
+[userenv]
+
+[userenv.shared]
+NEXT_PUBLIC_SUPABASE_URL = "https://ucudkoubczbsmemzyuep.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_l8hJcUAPzpI5k5uElFT7Pg_pT4GzHQ4"
