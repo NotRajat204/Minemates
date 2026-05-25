@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, Zap, Mail, Lock, User, AlertCircle } from "lucide-react";
 import { SiDiscord, SiGoogle } from "react-icons/si";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 
 type Mode = "signin" | "signup";
 
@@ -17,8 +17,13 @@ export default function AuthPage() {
   const [oauthLoading, setOauthLoading] = useState<"google" | "discord" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const { signIn, signUp, signInWithGoogle, signInWithDiscord } = useAuth();
+  const { signIn, signUp, signInWithGoogle, signInWithDiscord, user, loading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
+
+  // Redirect if already signed in
+  useEffect(() => {
+    if (!authLoading && user) setLocation("/");
+  }, [user, authLoading, setLocation]);
 
   const reset = () => { setError(null); setSuccess(null); };
 

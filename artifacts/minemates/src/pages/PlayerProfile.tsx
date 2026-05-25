@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { getPlayer, PLAYERS as MOCK_PLAYERS } from "@/lib/playerData";
 import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import type { Profile } from "@/lib/database.types";
 import Navbar from "@/components/Navbar";
 import { SiDiscord } from "react-icons/si";

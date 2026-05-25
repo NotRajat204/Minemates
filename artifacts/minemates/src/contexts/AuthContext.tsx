@@ -16,7 +16,7 @@ interface AuthContextValue {
   refreshProfile: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -24,14 +24,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .single();
-    if (data) setProfile(data);
+  const buildFallbackProfile = useCallback((u: import("@supabase/supabase-js").User): Profile => {
+    const name =
+      (u.user_metadata?.preferred_username as string) ||
+      (u.user_metadata?.user_name as string) ||
+      (u.user_metadata?.name as string) ||
+      (u.email?.split("@")[0] ?? "player");
+    return {
+      id: u.id,
+      username: name,
+      display_name: (u.user_metadata?.full_name as string) || name,
+      level: 1,
+      xp: 0,
+      bio: "",
+      color: generateColor(u.id),
+      initials: generateInitials(name),
+      rank: "Bronze",
+      rank_color: "#92400E",
+      country: "",
+      game_modes: [],
+      wins: 0,
+      losses: 0,
+      kills: 0,
+      deaths: 0,
+      hours_played: 0,
+      friends_count: 0,
+      is_online: true,
+      last_seen: new Date().toISOString(),
+      current_server: null,
+      avatar_url: (u.user_metadata?.avatar_url as string) ?? null,
+      discord_username: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
   }, []);
+
+  const fetchProfile = useCallback(async (u: import("@supabase/supabase-js").User) => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", u.id)
+        .single();
+      if (data && !error) {
+        setProfile(data as Profile);
+      } else {
+        setProfile(buildFallbackProfile(u));
+      }
+    } catch {
+      setProfile(buildFallbackProfile(u));
+    }
+  }, [buildFallbackProfile]);
 
   const setOnlineStatus = useCallback(async (userId: string, isOnline: boolean) => {
     await supabase
@@ -45,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
-        fetchProfile(s.user.id);
+        fetchProfile(s.user);
         setOnlineStatus(s.user.id, true);
       }
       setLoading(false);
@@ -55,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
-        fetchProfile(s.user.id);
+        fetchProfile(s.user);
         setOnlineStatus(s.user.id, true);
       } else {
         setProfile(null);
@@ -154,7 +197,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshProfile = async () => {
-    if (user) await fetchProfile(user.id);
+    if (user) await fetchProfile(user);
   };
 
   return (
@@ -168,8 +211,3 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
-  return ctx;
-}
