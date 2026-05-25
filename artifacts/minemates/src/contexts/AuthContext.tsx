@@ -10,8 +10,8 @@ interface AuthContextValue {
   loading: boolean;
   signUp: (email: string, password: string, username: string) => Promise<{ error: AuthError | Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
-  signInWithGoogle: () => Promise<void>;
-  signInWithDiscord: () => Promise<void>;
+  signInWithGoogle: () => Promise<{ error: AuthError | Error | null }>;
+  signInWithDiscord: () => Promise<{ error: AuthError | Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -131,17 +131,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithGoogle = async () => {
-    await supabase.auth.signInWithOAuth({
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL ?? "/"}`;
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
+      options: { redirectTo },
     });
+    return { error: error ?? null };
   };
 
   const signInWithDiscord = async () => {
-    await supabase.auth.signInWithOAuth({
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL ?? "/"}`;
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "discord",
-      options: { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
+      options: { redirectTo },
     });
+    return { error: error ?? null };
   };
 
   const signOut = async () => {

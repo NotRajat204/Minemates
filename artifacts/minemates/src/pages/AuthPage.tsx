@@ -14,12 +14,44 @@ export default function AuthPage() {
   const [username, setUsername] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<"google" | "discord" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const { signIn, signUp, signInWithGoogle, signInWithDiscord } = useAuth();
   const [, setLocation] = useLocation();
 
   const reset = () => { setError(null); setSuccess(null); };
+
+  const handleGoogleSignIn = async () => {
+    reset();
+    setOauthLoading("google");
+    try {
+      const { error: err } = await signInWithGoogle();
+      if (err) {
+        setError(err.message || "Google sign-in failed. Make sure Google is enabled in your Supabase project.");
+        setOauthLoading(null);
+      }
+      // On success Supabase redirects the browser — no need to clear loading
+    } catch (e) {
+      setError("Unexpected error during Google sign-in.");
+      setOauthLoading(null);
+    }
+  };
+
+  const handleDiscordSignIn = async () => {
+    reset();
+    setOauthLoading("discord");
+    try {
+      const { error: err } = await signInWithDiscord();
+      if (err) {
+        setError(err.message || "Discord sign-in failed. Make sure Discord is enabled in your Supabase project.");
+        setOauthLoading(null);
+      }
+    } catch (e) {
+      setError("Unexpected error during Discord sign-in.");
+      setOauthLoading(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,22 +132,41 @@ export default function AuthPage() {
           {/* OAuth buttons */}
           <div className="flex flex-col gap-3 mb-6">
             <motion.button
-              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-              onClick={signInWithGoogle}
-              className="flex items-center justify-center gap-3 w-full py-3 rounded-xl border border-border bg-muted/40 text-foreground font-semibold text-sm hover:bg-muted transition-all"
+              whileHover={oauthLoading ? {} : { scale: 1.02 }}
+              whileTap={oauthLoading ? {} : { scale: 0.98 }}
+              onClick={handleGoogleSignIn}
+              disabled={!!oauthLoading}
+              className="flex items-center justify-center gap-3 w-full py-3 rounded-xl border border-border bg-muted/40 text-foreground font-semibold text-sm hover:bg-muted transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               data-testid="google-auth-btn"
             >
-              <SiGoogle className="w-4 h-4" style={{ color: "#EA4335" }} />
-              Continue with Google
+              {oauthLoading === "google" ? (
+                <svg className="animate-spin w-4 h-4 text-foreground" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+              ) : (
+                <SiGoogle className="w-4 h-4" style={{ color: "#EA4335" }} />
+              )}
+              {oauthLoading === "google" ? "Redirecting to Google…" : "Continue with Google"}
             </motion.button>
+
             <motion.button
-              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-              onClick={signInWithDiscord}
-              className="flex items-center justify-center gap-3 w-full py-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-semibold text-sm hover:bg-indigo-500/15 transition-all"
+              whileHover={oauthLoading ? {} : { scale: 1.02 }}
+              whileTap={oauthLoading ? {} : { scale: 0.98 }}
+              onClick={handleDiscordSignIn}
+              disabled={!!oauthLoading}
+              className="flex items-center justify-center gap-3 w-full py-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-semibold text-sm hover:bg-indigo-500/15 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               data-testid="discord-auth-btn"
             >
-              <SiDiscord className="w-4 h-4" style={{ color: "#5865F2" }} />
-              Continue with Discord
+              {oauthLoading === "discord" ? (
+                <svg className="animate-spin w-4 h-4 text-indigo-300" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+              ) : (
+                <SiDiscord className="w-4 h-4" style={{ color: "#5865F2" }} />
+              )}
+              {oauthLoading === "discord" ? "Redirecting to Discord…" : "Continue with Discord"}
             </motion.button>
           </div>
 
