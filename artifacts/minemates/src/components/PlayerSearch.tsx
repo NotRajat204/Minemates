@@ -2,15 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Search, SlidersHorizontal } from "lucide-react";
 import PlayerCard from "@/components/PlayerCard";
-
-const PLAYERS = [
-  { username: "ShadowSlayer99", level: 87, gameModes: ["PvP", "Bedwars"], online: true, wins: 4821, hours: 1240, color: "#7B2FBE", initials: "SS" },
-  { username: "CreeperHunter", level: 54, gameModes: ["Survival", "SkyBlock"], online: true, wins: 1203, hours: 680, color: "#2e7d32", initials: "CH" },
-  { username: "DiamondPickaxe", level: 112, gameModes: ["PvP", "SkyWars", "Bedwars"], online: false, wins: 8943, hours: 3200, color: "#1565c0", initials: "DP" },
-  { username: "EnderQueen", level: 73, gameModes: ["Creative", "Survival"], online: true, wins: 2100, hours: 890, color: "#ad1457", initials: "EQ" },
-  { username: "NetherKing", level: 99, gameModes: ["Bedwars", "SkyWars"], online: true, wins: 6500, hours: 2100, color: "#bf360c", initials: "NK" },
-  { username: "SteveCraft", level: 31, gameModes: ["Survival", "Creative"], online: false, wins: 420, hours: 210, color: "#37474f", initials: "SC" },
-];
+import { PLAYERS } from "@/lib/playerData";
 
 const MODES = ["All", "PvP", "Survival", "Bedwars", "SkyWars", "Creative"];
 

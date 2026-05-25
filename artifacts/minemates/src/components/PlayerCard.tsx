@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { UserPlus, Swords } from "lucide-react";
+import { useLocation } from "wouter";
 
 interface PlayerCardProps {
   username: string;
@@ -24,6 +25,8 @@ export default function PlayerCard({
   initials,
   index,
 }: PlayerCardProps) {
+  const [, setLocation] = useLocation();
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -35,16 +38,23 @@ export default function PlayerCard({
         boxShadow: "0 0 24px rgba(57,255,20,0.2)",
         borderColor: "rgba(57,255,20,0.4)",
       }}
-      className="relative bg-card border border-card-border rounded-xl p-4 flex flex-col gap-3 cursor-pointer transition-all duration-200"
+      className="relative bg-card border border-card-border rounded-xl p-4 flex flex-col gap-3 transition-all duration-200"
       data-testid={`player-card-${index}`}
     >
-      <div className="flex items-center gap-3">
+      {/* Clickable header — goes to profile */}
+      <button
+        className="flex items-center gap-3 text-left w-full"
+        onClick={() => setLocation(`/player/${username}`)}
+        data-testid={`view-profile-${index}`}
+      >
         <div className="relative flex-shrink-0">
           <div
             className="w-12 h-12 rounded-lg flex items-center justify-center text-white font-bold text-lg"
             style={{
               backgroundColor: color,
               imageRendering: "pixelated",
+              fontFamily: "'Press Start 2P', monospace",
+              fontSize: 12,
               boxShadow: online ? `0 0 12px ${color}60` : "none",
             }}
           >
@@ -61,7 +71,9 @@ export default function PlayerCard({
           </span>
         </div>
         <div className="min-w-0">
-          <div className="font-bold text-foreground truncate">{username}</div>
+          <div className="font-bold text-foreground truncate hover:text-green-400 transition-colors">
+            {username}
+          </div>
           <div className="flex items-center gap-1.5">
             <span className="text-xs text-muted-foreground">Lvl</span>
             <span
@@ -75,7 +87,7 @@ export default function PlayerCard({
             </span>
           </div>
         </div>
-      </div>
+      </button>
 
       <div className="flex flex-wrap gap-1.5">
         {gameModes.map((mode) => (
