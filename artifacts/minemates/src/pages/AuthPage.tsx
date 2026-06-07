@@ -90,11 +90,11 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 relative overflow-hidden">
       {/* Animated background */}
-      <div className="absolute inset-0" style={{
+      <div className="absolute inset-0 pointer-events-none" style={{
         background: "radial-gradient(ellipse 60% 50% at 30% 30%, rgba(57,255,20,0.05) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 70% 70%, rgba(155,89,182,0.07) 0%, transparent 50%)",
       }} />
       {BLOCKS.map((b) => (
-        <motion.div key={b.id} className="absolute rounded-sm opacity-10"
+        <motion.div key={b.id} className="absolute rounded-sm opacity-10 pointer-events-none"
           style={{ width: 14, height: 14, backgroundColor: b.color, left: `${b.x}%`, top: `${b.y}%` }}
           animate={{ y: [0, -18, 0], rotate: [0, 180, 360] }}
           transition={{ duration: 7 + b.id, repeat: Infinity, delay: b.id * 0.4, ease: "easeInOut" }}
