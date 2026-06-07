@@ -82,7 +82,7 @@ export default function HeroSection() {
   }, []);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
+    <section className="relative min-h-screen flex items-center justify-center pt-16">
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
 
       <div
@@ -178,6 +178,7 @@ export default function HeroSection() {
           <motion.button
             whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(57,255,20,0.7)" }}
             whileTap={{ scale: 0.97 }}
+            onClick={() => document.getElementById("find-players")?.scrollIntoView({ behavior: "smooth" })}
             className="flex items-center gap-2 px-8 py-3.5 rounded-xl text-base font-bold text-black bg-green-400 transition-all"
             style={{ boxShadow: "0 0 20px rgba(57,255,20,0.5)", fontFamily: "'Rajdhani', sans-serif", letterSpacing: "0.05em" }}
             data-testid="hero-find-players"
@@ -221,7 +222,7 @@ export default function HeroSection() {
         </motion.div>
       </div>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-pointer" onClick={() => document.getElementById("find-players")?.scrollIntoView({ behavior: "smooth" })}>
         <motion.div
           animate={{ y: [0, 10, 0] }}
           transition={{ duration: 2, repeat: Infinity }}

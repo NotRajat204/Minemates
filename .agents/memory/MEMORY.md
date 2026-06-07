@@ -1,0 +1,1 @@
+- [Clerk v6 Future API](clerk-v6-future.md) — SSO requires `redirectCallbackUrl` alongside `redirectUrl` in sso() params

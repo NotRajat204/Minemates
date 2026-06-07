@@ -1,13 +1,17 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { useSignIn, useSignUp } from "@clerk/react";
 import { useLocation } from "wouter";
+import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, Zap, Mail, Lock, User, AlertCircle } from "lucide-react";
 import { SiDiscord, SiGoogle } from "react-icons/si";
-import { useAuth } from "@/hooks/useAuth";
 
 type Mode = "signin" | "signup";
 
 export default function AuthPage() {
+  const { signIn, errors: signInErrors } = useSignIn();
+  const { signUp, errors: signUpErrors } = useSignUp();
+  const [, setLocation] = useLocation();
+
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,43 +21,32 @@ export default function AuthPage() {
   const [oauthLoading, setOauthLoading] = useState<"google" | "discord" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const { signIn, signUp, signInWithGoogle, signInWithDiscord, user, loading: authLoading } = useAuth();
-  const [, setLocation] = useLocation();
-
-  // Redirect if already signed in
-  useEffect(() => {
-    if (!authLoading && user) setLocation("/");
-  }, [user, authLoading, setLocation]);
 
   const reset = () => { setError(null); setSuccess(null); };
 
-  const handleGoogleSignIn = async () => {
+  const handleOAuth = async (provider: "google" | "discord") => {
     reset();
-    setOauthLoading("google");
-    try {
-      const { error: err } = await signInWithGoogle();
-      if (err) {
-        setError(err.message || "Google sign-in failed. Make sure Google is enabled in your Supabase project.");
-        setOauthLoading(null);
-      }
-      // On success Supabase redirects the browser — no need to clear loading
-    } catch (e) {
-      setError("Unexpected error during Google sign-in.");
+    setOauthLoading(provider);
+    const client = mode === "signin" ? signIn : signUp;
+    if (!client) {
+      setError("Auth not ready. Please try again.");
       setOauthLoading(null);
+      return;
     }
-  };
-
-  const handleDiscordSignIn = async () => {
-    reset();
-    setOauthLoading("discord");
+    const redirectUrl = window.location.href;
     try {
-      const { error: err } = await signInWithDiscord();
-      if (err) {
-        setError(err.message || "Discord sign-in failed. Make sure Discord is enabled in your Supabase project.");
+      const result = await client.sso({
+        strategy: `oauth_${provider}`,
+        redirectUrl,
+        redirectCallbackUrl: redirectUrl,
+      });
+      if (result.error) {
+        setError(result.error.message || `${provider} sign-in failed.`);
         setOauthLoading(null);
       }
-    } catch (e) {
-      setError("Unexpected error during Discord sign-in.");
+      // On success, Clerk redirects the browser
+    } catch (e: any) {
+      setError(e?.message || `${provider} sign-in failed. Try again.`);
       setOauthLoading(null);
     }
   };
@@ -64,17 +57,54 @@ export default function AuthPage() {
     setLoading(true);
     try {
       if (mode === "signin") {
-        const { error: err } = await signIn(email, password);
-        if (err) { setError(err.message); return; }
-        setLocation("/");
+        if (!signIn) { setError("Auth not ready."); return; }
+        const result = await signIn.create({
+          identifier: email,
+          password,
+        });
+        if (result.error) {
+          setError(result.error.message || "Sign-in failed.");
+          return;
+        }
+        // Check if sign-in is complete
+        if (signIn.status === "complete") {
+          const finalizeResult = await signIn.finalize();
+          if (finalizeResult.error) {
+            setError(finalizeResult.error.message || "Failed to finalize sign-in.");
+            return;
+          }
+          setLocation("/");
+        } else {
+          setError("Sign-in requires additional verification.");
+        }
       } else {
+        if (!signUp) { setError("Auth not ready."); return; }
         if (username.length < 3) { setError("Username must be at least 3 characters."); return; }
         if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
-        const { error: err } = await signUp(email, password, username);
-        if (err) { setError(err.message); return; }
-        setSuccess("Account created! Check your email to confirm, then sign in.");
-        setMode("signin");
+        const result = await signUp.create({
+          emailAddress: email,
+          password,
+          username,
+        });
+        if (result.error) {
+          setError(result.error.message || "Sign-up failed.");
+          return;
+        }
+        if (signUp.status === "complete") {
+          const finalizeResult = await signUp.finalize();
+          if (finalizeResult.error) {
+            setError(finalizeResult.error.message || "Failed to finalize sign-up.");
+            return;
+          }
+          setLocation("/");
+        } else if (signUp.status === "missing_requirements") {
+          setSuccess("Check your email to verify your account.");
+        } else {
+          setError("Sign-up requires additional verification.");
+        }
       }
+    } catch (e: any) {
+      setError(e?.message || "Something went wrong. Try again.");
     } finally {
       setLoading(false);
     }
@@ -89,7 +119,6 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 relative overflow-hidden">
-      {/* Animated background */}
       <div className="absolute inset-0 pointer-events-none" style={{
         background: "radial-gradient(ellipse 60% 50% at 30% 30%, rgba(57,255,20,0.05) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 70% 70%, rgba(155,89,182,0.07) 0%, transparent 50%)",
       }} />
@@ -107,7 +136,6 @@ export default function AuthPage() {
         transition={{ duration: 0.4 }}
         className="w-full max-w-md"
       >
-        {/* Logo */}
         <div className="flex items-center justify-center gap-3 mb-8">
           <div className="w-10 h-10 grid grid-cols-2 grid-rows-2 gap-0.5">
             <div className="bg-green-400 rounded-sm" style={{ boxShadow: "0 0 8px rgba(57,255,20,0.8)" }} />
@@ -121,7 +149,6 @@ export default function AuthPage() {
         </div>
 
         <div className="bg-card border border-card-border rounded-2xl p-8 shadow-2xl">
-          {/* Tab toggle */}
           <div className="flex gap-1 p-1 bg-muted rounded-xl mb-6">
             {(["signin", "signup"] as Mode[]).map((m) => (
               <button key={m} onClick={() => { setMode(m); reset(); }}
@@ -134,12 +161,11 @@ export default function AuthPage() {
             ))}
           </div>
 
-          {/* OAuth buttons */}
           <div className="flex flex-col gap-3 mb-6">
             <motion.button
               whileHover={oauthLoading ? {} : { scale: 1.02 }}
               whileTap={oauthLoading ? {} : { scale: 0.98 }}
-              onClick={handleGoogleSignIn}
+              onClick={() => handleOAuth("google")}
               disabled={!!oauthLoading}
               className="flex items-center justify-center gap-3 w-full py-3 rounded-xl border border-border bg-muted/40 text-foreground font-semibold text-sm hover:bg-muted transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               data-testid="google-auth-btn"
@@ -158,7 +184,7 @@ export default function AuthPage() {
             <motion.button
               whileHover={oauthLoading ? {} : { scale: 1.02 }}
               whileTap={oauthLoading ? {} : { scale: 0.98 }}
-              onClick={handleDiscordSignIn}
+              onClick={() => handleOAuth("discord")}
               disabled={!!oauthLoading}
               className="flex items-center justify-center gap-3 w-full py-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-semibold text-sm hover:bg-indigo-500/15 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               data-testid="discord-auth-btn"
@@ -181,7 +207,6 @@ export default function AuthPage() {
             <div className="flex-1 h-px bg-border" />
           </div>
 
-          {/* Error / success banners */}
           <AnimatePresence>
             {error && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}

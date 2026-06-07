@@ -1,102 +1,66 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Search, SlidersHorizontal, RefreshCw } from "lucide-react";
 import PlayerCard from "@/components/PlayerCard";
-import { PLAYERS as MOCK_PLAYERS } from "@/lib/playerData";
-import { supabase } from "@/lib/supabase";
-import type { Profile } from "@/lib/database.types";
 
 const MODES = ["All", "PvP", "Survival", "Bedwars", "SkyWars", "Creative"];
 
-function profileToCard(p: Profile) {
-  return {
-    username: p.username,
-    level: p.level,
-    gameModes: p.game_modes ?? [],
-    online: p.is_online,
-    wins: p.wins,
-    hours: p.hours_played,
-    color: p.color,
-    initials: p.initials,
-  };
+interface Profile {
+  id: number;
+  username: string;
+  displayName: string | null;
+  level: number;
+  gameModes: string[];
+  isOnline: boolean;
+  wins: number;
+  hoursPlayed: number;
+  color: string;
+  initials: string;
 }
 
 export default function PlayerSearch() {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("All");
-  const [dbPlayers, setDbPlayers] = useState<Profile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [usingDb, setUsingDb] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [players, setPlayers] = useState<Profile[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchPlayers = useCallback(async () => {
+  const fetchPlayers = async () => {
     setLoading(true);
+    setError(null);
     try {
-      let q = supabase
-        .from("profiles")
-        .select("*")
-        .order("wins", { ascending: false })
-        .limit(12);
-
-      if (query.trim()) {
-        q = q.ilike("username", `%${query.trim()}%`);
-      }
-      if (mode !== "All") {
-        q = q.contains("game_modes", [mode]);
-      }
-
-      const { data, error } = await q;
-      if (error) throw error;
-      if (data && data.length > 0) {
-        setDbPlayers(data);
-        setUsingDb(true);
-      } else if (!query && mode === "All") {
-        setUsingDb(false);
-      } else {
-        setDbPlayers([]);
-        setUsingDb(true);
-      }
-    } catch {
-      setUsingDb(false);
+      const res = await fetch("/api/profiles");
+      if (!res.ok) throw new Error("Failed to load players");
+      const data = await res.json();
+      setPlayers(data.profiles ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
     }
-  }, [query, mode]);
+  };
 
   useEffect(() => {
-    const timer = setTimeout(fetchPlayers, 300);
-    return () => clearTimeout(timer);
-  }, [fetchPlayers]);
+    fetchPlayers();
+  }, []);
 
-  // Realtime subscription for online status updates
-  useEffect(() => {
-    if (!usingDb) return;
-    const channel = supabase
-      .channel("profiles-online")
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, () => {
-        fetchPlayers();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [usingDb, fetchPlayers]);
-
-  const mockFiltered = MOCK_PLAYERS.filter((p) => {
-    const matchName = p.username.toLowerCase().includes(query.toLowerCase());
-    const matchMode = mode === "All" || p.gameModes.includes(mode);
+  const filtered = players.filter((p) => {
+    const matchName = p.username.toLowerCase().includes(query.toLowerCase()) ||
+      (p.displayName?.toLowerCase() ?? "").includes(query.toLowerCase());
+    const matchMode = mode === "All" || (p.gameModes ?? []).includes(mode);
     return matchName && matchMode;
   });
 
-  const players = usingDb
-    ? dbPlayers.map(profileToCard)
-    : mockFiltered.map((p) => ({
-        username: p.username,
-        level: p.level,
-        gameModes: p.gameModes,
-        online: p.online,
-        wins: p.wins,
-        hours: p.hours,
-        color: p.color,
-        initials: p.initials,
-      }));
+  const cardData = filtered.map((p) => ({
+    username: p.username,
+    level: p.level,
+    gameModes: p.gameModes ?? [],
+    online: p.isOnline,
+    wins: p.wins,
+    hours: p.hoursPlayed,
+    color: p.color,
+    initials: p.initials,
+  }));
 
   return (
     <section className="py-20 px-4 sm:px-6 max-w-7xl mx-auto" id="find-players">
@@ -120,16 +84,6 @@ export default function PlayerSearch() {
         <p className="text-muted-foreground text-lg max-w-xl mx-auto">
           Search by username, filter by game mode. Find your perfect teammate in seconds.
         </p>
-        {usingDb && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-green-400/10 border border-green-400/20 text-green-400 text-xs font-semibold"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            Live data from Supabase
-          </motion.div>
-        )}
       </motion.div>
 
       <motion.div
@@ -175,24 +129,34 @@ export default function PlayerSearch() {
         </div>
       </motion.div>
 
-      {loading && players.length === 0 ? (
+      {error && (
+        <div className="text-center py-8 text-red-400">
+          <p className="text-lg mb-2">Failed to load players</p>
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <button onClick={fetchPlayers} className="mt-3 px-4 py-2 rounded-lg bg-card border border-card-border text-foreground hover:border-green-400/40 text-sm">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!error && loading && cardData.length === 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-52 bg-card border border-card-border rounded-xl animate-pulse" />
           ))}
         </div>
-      ) : players.length === 0 ? (
+      ) : cardData.length === 0 ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           className="text-center py-16 text-muted-foreground"
         >
-          <div className="text-4xl mb-3">⛏️</div>
+          <div className="text-4xl mb-3">🕹️</div>
           <p className="text-lg">No players found. Try a different search.</p>
         </motion.div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {players.map((p, i) => (
+          {cardData.map((p, i) => (
             <PlayerCard key={p.username} {...p} index={i} />
           ))}
         </div>

@@ -1,29 +1,22 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Menu, X, Zap, LogOut, User, Settings, ChevronDown } from "lucide-react";
+import { useUser, useAuth } from "@clerk/react";
 import { useLocation } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
+import { Search, Menu, X, Zap, User } from "lucide-react";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchVal, setSearchVal] = useState("");
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const { user, profile, signOut } = useAuth();
   const [, setLocation] = useLocation();
+  const { user } = useUser();
+  const { signOut } = useAuth();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => {
-    if (!userMenuOpen) return;
-    const close = () => setUserMenuOpen(false);
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [userMenuOpen]);
 
   const links = ["Find Players", "Servers", "Matchmaking", "Community"];
 
@@ -99,68 +92,27 @@ export default function Navbar() {
 
           {/* Auth area */}
           <div className="flex items-center gap-3">
-            {user && profile ? (
-              <div className="relative" onClick={(e) => e.stopPropagation()}>
-                <button
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-border bg-card hover:border-green-400/40 transition-all"
-                  data-testid="user-menu-btn"
-                >
-                  <div
-                    className="w-7 h-7 rounded-md flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                    style={{ backgroundColor: profile.color, fontFamily: "'Press Start 2P'", fontSize: 9 }}
-                  >
-                    {profile.initials}
-                  </div>
-                  <span className="hidden sm:block text-sm font-semibold text-foreground max-w-[100px] truncate">
-                    {profile.username}
-                  </span>
-                  <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
-                </button>
-
-                <AnimatePresence>
-                  {userMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute right-0 top-full mt-2 w-48 bg-card border border-card-border rounded-xl shadow-2xl overflow-hidden z-50"
-                    >
-                      <div className="px-4 py-3 border-b border-border">
-                        <div className="text-sm font-bold text-foreground truncate">{profile.username}</div>
-                        <div className="text-xs text-muted-foreground truncate">{user.email}</div>
-                      </div>
-                      <div className="py-1">
-                        <button
-                          onClick={() => { setLocation(`/player/${profile.username}`); setUserMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
-                          data-testid="view-my-profile"
-                        >
-                          <User className="w-4 h-4 text-muted-foreground" />
-                          My Profile
-                        </button>
-                        <button
-                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
-                          data-testid="settings-btn"
-                        >
-                          <Settings className="w-4 h-4 text-muted-foreground" />
-                          Settings
-                        </button>
-                        <div className="border-t border-border my-1" />
-                        <button
-                          onClick={() => { signOut(); setUserMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
-                          data-testid="sign-out-btn"
-                        >
-                          <LogOut className="w-4 h-4" />
-                          Sign Out
-                        </button>
-                      </div>
-                    </motion.div>
+            {user ? (
+              <>
+                <div className="flex items-center gap-2">
+                  {user.imageUrl ? (
+                    <img src={user.imageUrl} alt="" className="w-8 h-8 rounded-lg border border-border" />
+                  ) : (
+                    <div className="w-8 h-8 rounded-lg bg-green-400/15 border border-green-400/30 flex items-center justify-center">
+                      <User className="w-4 h-4 text-green-400" />
+                    </div>
                   )}
-                </AnimatePresence>
-              </div>
+                  <span className="text-sm font-semibold text-foreground hidden sm:inline">
+                    {user.username || user.firstName || "Player"}
+                  </span>
+                </div>
+                <button
+                  onClick={() => signOut?.()}
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors hidden sm:block"
+                >
+                  Sign Out
+                </button>
+              </>
             ) : (
               <>
                 <button
@@ -227,8 +179,8 @@ export default function Navbar() {
               </div>
               {user ? (
                 <button
-                  onClick={() => { signOut(); setMobileOpen(false); }}
-                  className="w-full py-2 rounded-lg text-sm font-bold text-red-400 border border-red-500/30 bg-red-500/5"
+                  onClick={() => { signOut?.(); setMobileOpen(false); }}
+                  className="w-full py-2 rounded-lg text-sm font-bold text-red-400 border border-red-400/30 bg-red-400/10"
                 >
                   Sign Out
                 </button>
